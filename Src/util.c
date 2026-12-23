@@ -181,7 +181,12 @@ static uint32_t commandL_len = sizeof(commandL);
 static SerialCommand commandR;
 static SerialCommand commandR_raw;
 static uint32_t commandR_len = sizeof(commandR);
-  #ifdef CONTROL_IBUS
+  #ifdef FS_I6X_2WD
+  #include "rc2wd.h"
+  static volatile uint32_t rcStamp;
+  static RcGuard guard;
+  bool rcEnabled;
+  #elif defined(CONTROL_IBUS)
   static uint16_t ibusR_captured_value[IBUS_NUM_CHANNELS];
   #endif
 #endif
@@ -869,7 +874,15 @@ void readInputRaw(void) {
     #endif
     #if defined(CONTROL_SERIAL_USART3)
     if (inIdx == CONTROL_SERIAL_USART3) {
-      #ifdef CONTROL_IBUS
+      #ifdef FS_I6X_2WD
+        uint32_t mask = __get_PRIMASK();
+        __disable_irq();
+        SerialCommand frame = commandR;
+        uint32_t stamp = rcStamp;
+        __set_PRIMASK(mask);
+        rcEnabled = rcDrive(&guard, HAL_GetTick(), stamp, frame.channels,
+                            &input1[inIdx].raw, &input2[inIdx].raw);
+      #elif defined(CONTROL_IBUS)
         for (uint8_t i = 0; i < (IBUS_NUM_CHANNELS * 2); i+=2) {
           ibusR_captured_value[(i/2)] = CLAMP(commandR.channels[i] + (commandR.channels[i+1] << 8) - 1000, 0, INPUT_MAX); // 1000-2000 -> 0-1000
         }
@@ -1277,6 +1290,9 @@ void usart_process_command(SerialCommand *command_in, SerialCommand *command_out
       }
       if (ibus_chksum == (uint16_t)((command_in->checksumh << 8) + command_in->checksuml)) {
         *command_out = *command_in;
+        #ifdef FS_I6X_2WD
+          rcStamp = HAL_GetTick();
+        #endif
         if (usart_idx == 2) {             // Sideboard USART2
           #ifdef CONTROL_SERIAL_USART2
           timeoutFlgSerial_L = 0;         // Clear timeout flag

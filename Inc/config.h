@@ -646,6 +646,13 @@
 
 
 
+#ifdef FS_I6X_2WD
+  #undef DEBUG_SERIAL_USART2
+  #undef FEEDBACK_SERIAL_USART3
+  #undef FLASH_WRITE_KEY
+  #define FLASH_WRITE_KEY 0x2D06
+#endif
+
 // ########################### UART SETIINGS ############################
 #if defined(FEEDBACK_SERIAL_USART2) || defined(CONTROL_SERIAL_USART2) || defined(DEBUG_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART2) || \
     defined(FEEDBACK_SERIAL_USART3) || defined(CONTROL_SERIAL_USART3) || defined(DEBUG_SERIAL_USART3) || defined(SIDEBOARD_SERIAL_USART3)

@@ -30,6 +30,10 @@
 #include "BLDC_controller.h"      /* BLDC's header file */
 #include "rtwtypes.h"
 #include "comms.h"
+#ifdef FS_I6X_2WD
+#include "rc2wd.h"
+extern bool rcEnabled;
+#endif
 
 #if defined(DEBUG_I2C_LCD) || defined(SUPPORT_LCD)
 #include "hd44780.h"
@@ -269,6 +273,16 @@ int main(void) {
 
     #ifndef VARIANT_TRANSPOTTER
       // ####### MOTOR ENABLING: Only if the initial input is very small (for SAFETY) #######
+      #ifdef FS_I6X_2WD
+      if (!rcEnabled || timeoutFlgSerial || rtY_Left.z_errCode || rtY_Right.z_errCode) {
+        enable = 0;
+        pwml = pwmr = 0;
+        steerFixdt = speedFixdt = steerRateFixdt = speedRateFixdt = 0;
+        input1[inIdx].cmd = input2[inIdx].cmd = 0;
+      } else if (!enable && !input1[inIdx].cmd && !input2[inIdx].cmd) {
+        enable = 1;
+      }
+      #else
       if (enable == 0 && !rtY_Left.z_errCode && !rtY_Right.z_errCode && 
           ABS(input1[inIdx].cmd) < 50 && ABS(input2[inIdx].cmd) < 50){
         beepShort(6);                     // make 2 beeps indicating the motor enable
@@ -279,6 +293,8 @@ int main(void) {
         printf("-- Motors enabled --\r\n");
         #endif
       }
+
+      #endif
 
       // ####### VARIANT_HOVERCAR #######
       #if defined(VARIANT_HOVERCAR) || defined(VARIANT_SKATEBOARD) || defined(ELECTRIC_BRAKE_ENABLE)
@@ -364,6 +380,10 @@ int main(void) {
       #endif
 
 
+      #ifdef FS_I6X_2WD
+        cmdL = enable ? rcLimit(cmdL) : 0;
+        cmdR = enable ? rcLimit(cmdR) : 0;
+      #endif
       // ####### SET OUTPUTS (if the target change is less than +/- 100) #######
       #ifdef INVERT_R_DIRECTION
         pwmr = cmdR;
