@@ -28,9 +28,9 @@ jobs:
     - name: PlatformIO Install
       run: |
         python -m pip install --upgrade pip
-        pip install --upgrade platformio
+        pip install platformio==6.1.19
     - name: PlatformIO Run
-      run: pio run
+      run: ./pixhawk/verify.sh
 
     - name: 'Upload Build Artifact'
       uses: actions/upload-artifact@v4

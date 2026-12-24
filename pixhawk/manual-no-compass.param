@@ -1,0 +1,4 @@
+# Optional, Manual operation only. Restore and calibrate before navigation.
+COMPASS_USE 0
+COMPASS_USE2 0
+COMPASS_USE3 0

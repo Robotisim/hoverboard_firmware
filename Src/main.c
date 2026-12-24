@@ -30,6 +30,11 @@
 #include "BLDC_controller.h"      /* BLDC's header file */
 #include "rtwtypes.h"
 #include "comms.h"
+#ifdef PIXHAWK_2WD
+#include "pixhawk2wd.h"
+extern volatile uint32_t pwm_timeout_ch1, pwm_timeout_ch2;
+extern volatile uint16_t pwm_captured_ch1_value, pwm_captured_ch2_value;
+#endif
 #ifdef FS_I6X_2WD
 #include "rc2wd.h"
 extern bool rcEnabled;
@@ -273,8 +278,14 @@ int main(void) {
 
     #ifndef VARIANT_TRANSPOTTER
       // ####### MOTOR ENABLING: Only if the initial input is very small (for SAFETY) #######
-      #ifdef FS_I6X_2WD
-      if (!rcEnabled || timeoutFlgSerial || rtY_Left.z_errCode || rtY_Right.z_errCode) {
+      #ifdef PIXHAWK_2WD
+      bool allowed = pwmReady(HAL_GetTick(), pwm_timeout_ch1, pwm_timeout_ch2,
+                              pwm_captured_ch1_value, pwm_captured_ch2_value) && !timeoutFlgGen;
+      #elif defined(FS_I6X_2WD)
+      bool allowed = rcEnabled && !timeoutFlgSerial;
+      #endif
+      #if defined(FS_I6X_2WD) || defined(PIXHAWK_2WD)
+      if (!allowed || rtY_Left.z_errCode || rtY_Right.z_errCode) {
         enable = 0;
         pwml = pwmr = 0;
         steerFixdt = speedFixdt = steerRateFixdt = speedRateFixdt = 0;
@@ -380,7 +391,11 @@ int main(void) {
       #endif
 
 
-      #ifdef FS_I6X_2WD
+      #ifdef PIXHAWK_2WD
+        const int16_t leftRequest = cmdL, rightRequest = cmdR;
+        cmdL = enable ? pwmWheelCommand(leftRequest, rightRequest) : 0;
+        cmdR = enable ? pwmWheelCommand(rightRequest, leftRequest) : 0;
+      #elif defined(FS_I6X_2WD)
         cmdL = enable ? rcLimit(cmdL) : 0;
         cmdR = enable ? rcLimit(cmdR) : 0;
       #endif

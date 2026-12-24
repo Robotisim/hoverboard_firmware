@@ -646,6 +646,12 @@
 
 
 
+#ifdef PIXHAWK_2WD
+  #undef DEBUG_SERIAL_USART2
+  #undef FLASH_WRITE_KEY
+  #define FLASH_WRITE_KEY 0x2D07
+#endif
+
 #ifdef FS_I6X_2WD
   #undef DEBUG_SERIAL_USART2
   #undef FEEDBACK_SERIAL_USART3

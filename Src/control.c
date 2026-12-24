@@ -112,8 +112,12 @@ uint16_t pwm_captured_ch1_value = 500;
 uint16_t pwm_captured_ch2_value = 500;
 uint16_t pwm_CNT_prev_ch1 = 0;
 uint16_t pwm_CNT_prev_ch2 = 0;
+#ifdef PIXHAWK_2WD
+volatile uint32_t pwm_timeout_ch1 = 100, pwm_timeout_ch2 = 100;
+#else
 uint32_t pwm_timeout_ch1 = 0;
 uint32_t pwm_timeout_ch2 = 0;
+#endif
 
 void PWM_ISR_CH1_Callback(void) {
   // Dummy loop with 16 bit count wrap around
@@ -157,6 +161,10 @@ void PWM_ISR_CH2_Callback(void) {
 
 // SysTick executes once each ms
 void PWM_SysTick_Callback(void) {
+  #ifdef PIXHAWK_2WD
+  if (pwm_timeout_ch1 < 100) pwm_timeout_ch1++;
+  if (pwm_timeout_ch2 < 100) pwm_timeout_ch2++;
+  #else
   pwm_timeout_ch1++;
   pwm_timeout_ch2++;
   // Stop after 500 ms without PWM signal
@@ -168,6 +176,7 @@ void PWM_SysTick_Callback(void) {
     pwm_captured_ch2_value = 500;
     pwm_timeout_ch2 = 0;
   }
+  #endif
 }
 
 void PWM_Init(void) {
